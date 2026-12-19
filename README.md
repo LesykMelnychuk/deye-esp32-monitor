@@ -1,3 +1,8 @@
+<p align="center">
+  <img src="docs/images/dashboard.jpg" width="600" alt="Deye ESP32 Dashboard">
+</p>
+
+
 The bridge ESP32 now creates its own Wi-Fi network and the display connects to it directly, so the screen keeps working even when your router is off. Both firmwares compile, but I haven't run this on the boards yet.
 
 How it works now
