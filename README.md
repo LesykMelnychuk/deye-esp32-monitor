@@ -1,43 +1,84 @@
+# Deye ESP32 Monitor
+
+A standalone monitoring system for Deye solar inverters, built with two ESP32 boards. It reads inverter data over RS485 (Modbus RTU) and displays real-time solar, grid, load, and battery information on a 2.8-inch TFT screen.
+
+## Dashboard Preview
+
 <p align="center">
-  <img src="docs/images/dashboard.jpg" width="600" alt="Deye ESP32 Dashboard">
+  <img src="docs/images/dashboard.jpg" width="700" alt="Deye ESP32 Monitor Dashboard">
 </p>
 
+## Features
 
-The bridge ESP32 now creates its own Wi-Fi network and the display connects to it directly, so the screen keeps working even when your router is off. Both firmwares compile, but I haven't run this on the boards yet.
+- **Real-time monitoring** – PV generation, individual MPPT values, grid power, load consumption, and battery status.
+- **Direct RS485 communication** – reads data from the Deye inverter using Modbus RTU.
+- **Standalone Wi-Fi network** – the bridge creates its own Wi-Fi access point, so the dashboard works without a home router.
+- **Optional home Wi-Fi** – remote access from your local network when available.
+- **Offline clock synchronization** – uses the inverter's internal clock when internet time is unavailable.
+- **Automatic reconnection** – the display reconnects to the bridge automatically.
+- **Local API** – inverter data can be accessed from a phone or another device.
 
-How it works now
-- Own network: the bridge always runs a network called Deye-Monitor (password: Local_wifi_pass, address 192.168.4.1). The display joins this network and doesn't need your router.
-- Home Wi-Fi is optional: the bridge also joins HOME WiFi when it's available. That gives it internet time, and you can check the data from your phone at http://deye-monitor.local/api.
-- Clock without internet: if there's no internet, the bridge copies the time from the inverter's own clock. The display always takes its time from the bridge, so the date shown is whatever the inverter is set to.
-- From your phone without the router: join Deye-Monitor and open http://192.168.4.1/api.
+## System Architecture
 
-Settings you can change
-- Bridge network password: please change the default password. Set AP_PASS in both deye_bridge/src/main.cpp and dashboard/src/main.cpp, with the same value and at least 8 characters.
-- No home Wi-Fi at all: set USE_HOME_WIFI = false in the bridge.
-- Display on the home network instead: set USE_BRIDGE_AP = false in the dashboard to go back to the old setup, where the display joins your home Wi-Fi.
+The project uses two ESP32 boards with separate responsibilities:
 
-One side effect: when the bridge joins your router, its own network moves to the router's Wi-Fi channel. The display drops off for a few seconds and reconnects by itself, usually only right after power-on. If the router is off, the bridge tries it again once a minute.
+| Device | Responsibility |
+|---|---|
+| ESP32 #1 – Bridge | Reads inverter data via RS485, manages Wi-Fi and provides the local API. |
+| ESP32 #2 – Dashboard | Receives data from the bridge and displays it on the 2.8-inch TFT. |
 
-Flashing is the same as before: pio run -t upload in deye_bridge/ with only that board plugged in, then the same command in dashboard/ with only the NiceMCU plugged in. The README is updated with all of this.
+### Communication
 
+```text
+       Deye Inverter
+             |
+          RS485
+             |
+      ESP32 #1 Bridge
+       /           \
+ Wi-Fi AP        Home Wi-Fi
+       |
+      ESP32 #2
+     Dashboard
+    2.8" TFT
+```
 
+## Wi-Fi Architecture
 
+The bridge creates its own Wi-Fi network and the dashboard connects directly to it. A home router is optional.
 
-Best run project is Visual Studio Code with the PlatformIO IDE extension.
+### Standalone mode
 
-Setup (10 min)
+The bridge always provides its own access point:
 
-1. Install VS Code: brew install --cask visual-studio-code, or download it from code.visualstudio.com.
-2. Open VS Code, go to Extensions (⇧⌘X), search PlatformIO IDE and click Install. Restart VS Code when it asks.
-3. File → Open Folder… and choose Deye + ESP32/deye_bridge. Later, open dashboard the same way.
-   - To have both in one window, use File → Add Folder to Workspace… and add the other folder.
+| Setting | Value |
+|---|---|
+| Network name (SSID) | `Deye-Monitor` |
+| Default password | `Local_wifi_pass` |
+| Bridge address | `192.168.4.1` |
 
+Connect your phone directly to `Deye-Monitor` and open:
 
+`http://192.168.4.1/api`
 
-VSCode usage:
-- ✓ icon in the bottom status bar (or ⌥⌘B)
-- → icon (Upload)
-- 🔌 icon (Serial Monitor, shows the Modbus=OK… lines)
-- Environment selector in the status bar (env:deye_bridge / env:dashboard) │
-- Works out of the box (⌘-click a function)
-- Problems panel (⇧⌘M)
+The dashboard communicates with the bridge through this network, independently of your home router.
+
+### Optional home network connection
+
+When available, the bridge also connects to your home Wi-Fi.
+
+This provides:
+- Local network access from your phone or computer.
+- Internet time synchronization when available.
+- Access to the API using mDNS:
+
+`http://deye-monitor.local/api`
+
+### Clock synchronization
+
+The bridge uses the following time sources:
+
+1. Internet time when a home Wi-Fi connection and internet access are available.
+2. The inverter's internal clock when internet time is unavailable.
+
+The dashboard synchronizes its clock with the bridge. Therefore, when operating offline, the displayed date
