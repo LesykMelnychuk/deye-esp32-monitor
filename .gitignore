@@ -1,0 +1,30 @@
+# PlatformIO
+.pio/
+.platformio/
+
+# VS Code
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Build artifacts
+build/
+dist/
+*.elf
+*.hex
+*.bin
+*.map
+
+# Logs
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+secrets.h
